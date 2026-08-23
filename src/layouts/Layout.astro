@@ -60,6 +60,31 @@ const { title } = Astro.props;
     <!-- 主要内容区域 -->
     <main class="pt-24 pb-16">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- X2Post 宣发横幅 -->
+        <div class="glass-container mb-8 flex flex-col items-center justify-between gap-3 px-5 py-4 sm:flex-row">
+          <div class="flex items-center gap-3">
+            <img
+              src="/x2post.svg"
+              alt="X2Post"
+              class="h-10 w-10 rounded-xl"
+              width="40"
+              height="40"
+            />
+            <div>
+              <p class="gradient-text text-lg font-bold">X2Post 社区</p>
+              <p class="text-sm text-gray-600">认真分享 · 友善讨论</p>
+            </div>
+          </div>
+          <a
+            href="https://x2post.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 px-5 py-2.5 font-semibold text-white shadow-lg transition-all duration-300 hover:from-indigo-600 hover:to-purple-700 hover:shadow-xl"
+          >
+            去社区看看
+          </a>
+        </div>
+
         <!-- 页面标题区域 -->
         <!-- <div class="text-center mb-16">
           <h2 class="text-4xl md:text-5xl font-bold gradient-text mb-4 floating-element">
