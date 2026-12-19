@@ -1,415 +1,152 @@
 ---
-import Layout from '../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+import Mark from '../components/Mark.astro';
+import Naonao from '../components/Naonao.astro';
+import { cycles, group, money, monthly, status, today, usdRate } from '../lib/ledger';
 
-const subscriptions = await getCollection('subscriptions');
+const now = today();
+const records = (await getCollection('subscriptions', ({data}) => data.isActive))
+  .map(({slug, data}) => {
+    const date = data.nextBillingDate.toISOString().slice(0, 10);
+    return {slug, data, date, state: status(date, now), cost: monthly(data), category: group(data)};
+  }).sort((a,b) => a.date.localeCompare(b.date));
+const groups = ['数字服务','域名','生活开支'];
+const sum = (category?: string) => records.reduce((n, r) => n + (!category || r.category === category ? r.cost ?? 0 : 0), 0);
+const metrics = [
+  ['all','layers','订阅总数',records.length],
+  ['spend','wallet','月均支出',money(sum())],
+  ['soon','clock','7 天内到期',records.filter(r=>r.state.key==='soon').length],
+  ['expired','alert','已过期',records.filter(r=>r.state.key==='expired').length],
+] as const;
+const github = 'https://github.com/moatkon/subs';
+const community = 'https://x2post.com';
+const resume = 'https://resume.moatkon.com';
+const blog = 'https://blog.moatkon.com';
+const external = { target: '_blank', rel: 'noopener noreferrer' };
 ---
-
-<Layout title="Moatkon's Sub">
-  {subscriptions.length === 0 ? (
-    <div class="text-center py-16">
-      <div class="glass-container max-w-2xl mx-auto p-12">
-        <div class="w-24 h-24 bg-gradient-to-br from-liquid-primary to-liquid-secondary rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-liquid">
-          <svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-          </svg>
+<Layout>
+  <header>
+    <div class="wrap mast">
+      <a href="/" class="brand"><img src="/favicon.svg" alt="" width="36" height="36"/>Moatkon’s Sub</a>
+      <nav aria-label="主导航">
+        <a href="/" aria-current="page">订阅账本</a>
+        <a href={community} {...external}>X2Post 创造者社区<Icon name="external" size={14}/></a>
+        <a href={blog} {...external}>个人博客<Icon name="external" size={14}/></a>
+      </nav>
+      <a class="repo" href={github} {...external} aria-label="GitHub 源码"><Icon name="github" size={22}/></a>
+      <button class="btn share" data-open="share"><Icon name="share" size={16}/>分享</button>
+      <button class="menu" aria-label="站点导航" data-open="menu"><Icon name="list" size={22}/></button>
+    </div>
+  </header>
+  <main>
+    <div class="hero">
+      <Naonao/>
+      <div class="wrap intro">
+        <h1>我的订阅账本<svg viewBox="0 0 64 52" fill="currentColor" aria-hidden="true">
+          <g id="paw" transform="rotate(20 16 35)"><ellipse cx="6" cy="33" rx="3.2" ry="4"/><ellipse cx="13" cy="28" rx="3" ry="4.4"/><ellipse cx="21" cy="28" rx="3" ry="4.4"/><ellipse cx="28" cy="33" rx="3.2" ry="4"/><path d="M10 39Q17 27 24 39C31 48 22 49 19 47H15C9 49 4 46 10 39"/></g>
+          <use href="#paw" transform="translate(37 -14) scale(.8) rotate(14 16 34)"/>
+        </svg></h1>
+        <p>我是 <b>Moatkon</b>，和边牧闹闹<br/>一起记录生活与创作的固定开销。</p>
+        <div class="actions">
+          <button class="btn primary" data-open="about"><Icon name="person"/>关于我</button>
+          <a class="btn" href={resume} {...external}><Icon name="file" size={17}/>查看简历<Icon name="external" size={14}/></a>
         </div>
-        <h3 class="text-2xl font-bold gradient-text mb-4">开始管理您的订阅</h3>
-        <p class="text-gray-600 mb-8">添加您的第一个订阅服务，开始优雅地管理您的数字生活</p>
-        <button class="liquid-btn">
-          <span>添加订阅</span>
-        </button>
       </div>
     </div>
-  ) : (
-    <div class="space-y-12">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" id="stats-container"></div>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="subscriptions-grid"></div>
+    <div class="wrap ledger">
+      <section class="summary" aria-label="支出概览">
+        {metrics.map(([key, icon, label, value])=>(
+          <button class={key} data-status={key === 'spend' ? undefined : key} data-open={key === 'spend' ? 'spend' : undefined} aria-pressed={key === 'expired' || key === 'soon' ? false : undefined}>
+            <span class="tile"><Icon name={icon} size={24}/></span>
+            <span><span class="caption">{label}{key==='spend' && <Icon name="info" size={14}/>}</span>
+            <strong><span>{value}</span>{key !== 'spend' && <small>项</small>}</strong></span>
+          </button>
+        ))}
+      </section>
+      <section aria-label="订阅清单">
+        <div class="toolbar">
+          <div class="categories" role="group" aria-label="订阅分类">
+            {['全部',...groups].map((name,i)=>
+              <button data-group={i ? name : ''} aria-pressed={i === 0}>{name}{i===0 && <span>{records.length}</span>}</button>
+            )}
+          </div>
+          <div class="tools">
+            <label class="search"><Icon name="search"/><input type="search" placeholder="搜索订阅" aria-label="搜索订阅"/><kbd>/</kbd></label>
+            <label class="order"><Icon name="sort" size={16}/><span>到期时间</span><Icon name="down" size={14}/>
+              <select aria-label="订阅排序">
+                <option value="date">到期时间</option>
+                <option value="desc">月费从高到低</option>
+                <option value="asc">月费从低到高</option>
+                <option value="title">订阅名称</option>
+              </select>
+            </label>
+            <div class="views" role="group" aria-label="显示方式">
+              <button aria-label="卡片视图" aria-pressed="true" data-view="cards"><Icon name="grid"/></button>
+              <button aria-label="列表视图" aria-pressed="false" data-view="rows"><Icon name="list"/></button>
+            </div>
+          </div>
+        </div>
+        <div class="selection" hidden>
+          <span role="status"></span><button data-clear>重置筛选 <Icon name="close" size={14}/></button>
+        </div>
+        <div id="records">
+          {records.map(({slug, data, date, state, cost, category})=>(
+            <article data-category={category} data-date={date} data-key={state.key} data-cost={cost} data-title={data.title} data-search={[data.title,data.service,data.category,category].join(' ').toLowerCase()}>
+              <div class="identity">
+                <Mark id={slug} title={data.title}/>
+                <div><h2>{data.title}</h2><p>{data.service === data.title ? category : data.service}</p></div>
+              </div>
+              <span class="badge">{state.text}</span>
+              <div class="price">{money(data.price,data.currency)}<small>/ {cycles[data.billingCycle][0]}</small></div>
+              <div class="date"><Icon name="calendar" size={16}/><time datetime={date}>{date.replaceAll('-','.')}</time> 到期</div>
+              {data.website && <a class="renew" href={data.website} {...external} aria-label={data.title+' 续费地址'}><span>续费地址</span><Icon name="external" size={14}/></a>}
+            </article>
+          ))}
+        </div>
+        <div id="empty" hidden={records.length>0}><Icon name="search" size={28}/><p>没有符合条件的订阅</p><button data-clear>显示全部</button></div>
+      </section>
+      <aside>
+        <img src="/x2post.svg" width="44" height="44" alt=""/>
+        <div><h2>X2Post 创造者社区</h2><p>在做有意思的东西？来分享你的作品，聊聊创作过程。</p></div>
+        <a href={community} class="btn" {...external}>去社区看看<Icon name="external" size={16}/></a>
+      </aside>
+      <footer><span>© {new Date().getFullYear()} Moatkon’s Sub</span>
+        <a href={blog} {...external}>个人博客</a><a href={resume} {...external}>简历</a>
+        <a href={github} {...external}><Icon name="github" size={16}/>GitHub</a>
+      </footer>
     </div>
-  )}
-
-  <script define:vars={{ subscriptions: subscriptions }}>
-    // This script runs on the client-side to ensure real-time updates.
-
-    // 格式化价格
-    function formatPrice(price, currency) {
-      const symbols = {
-        'CNY': '¥',
-        'USD': '$',
-        'EUR': '€'
-      };
-      return `${symbols[currency] || currency} ${price}`;
-    }
-
-    // 格式化计费周期
-    function formatBillingCycle(cycle) {
-      const cycles = {
-        'monthly': '月付',
-        'yearly': '年付',
-        'half-yearly': '半年付',
-        'quarterly': '季付',
-        'weekly': '周付'
-      };
-      return cycles[cycle] || cycle;
-    }
-
-    // 计算到期状态的函数
-    function getExpiryStatus(nextBillingDate) {
-      const now = new Date();
-      const nextBilling = new Date(nextBillingDate);
-      const diffTime = nextBilling.getTime() - now.getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-      if (diffDays < 0) {
-        return { status: 'expired', days: Math.abs(diffDays), text: `已过期 ${Math.abs(diffDays)} 天`, icon: '⚠️' };
-      } else if (diffDays === 0) {
-        return { status: 'today', days: 0, text: '今天到期', icon: '🔥' };
-      } else if (diffDays <= 3) {
-        return { status: 'warning', days: diffDays, text: `${diffDays} 天后到期`, icon: '⏰' };
-      } else if (diffDays <= 7) {
-        return { status: 'caution', days: diffDays, text: `${diffDays} 天后到期`, icon: '📅' };
-      } else {
-        return { status: 'normal', days: diffDays, text: `${diffDays} 天后到期`, icon: '✅' };
-      }
-    }
-
-    // 渲染统计概览
-    function renderStats(stats) {
-      const statsContainer = document.getElementById('stats-container');
-      if (!statsContainer) return;
-
-      statsContainer.innerHTML = `
-        <div class="stats-card group">
-          <div class="relative z-10">
-            <div class="flex items-center justify-center mb-4">
-              <div class="w-16 h-16 bg-gradient-to-br from-liquid-primary to-liquid-secondary rounded-2xl flex items-center justify-center shadow-liquid">
-                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
-                </svg>
-              </div>
-            </div>
-            <div class="text-center">
-              <p class="text-sm font-medium text-gray-600 mb-2">总订阅数</p>
-              <p class="stats-number">${stats.total}</p>
-              <p class="text-xs text-gray-500 mt-1">活跃服务</p>
-            </div>
-          </div>
-        </div>
-        <div class="stats-card group">
-          <div class="relative z-10">
-            <div class="flex items-center justify-center mb-4">
-              <div class="w-16 h-16 bg-gradient-to-br from-red-400 to-red-600 rounded-2xl flex items-center justify-center shadow-liquid">
-                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                </svg>
-              </div>
-            </div>
-            <div class="text-center">
-              <p class="text-sm font-medium text-gray-600 mb-2">已过期</p>
-              <p class="text-3xl font-bold bg-gradient-to-r from-red-500 to-red-600 bg-clip-text text-transparent">${stats.expired}</p>
-              <p class="text-xs text-gray-500 mt-1">需要处理</p>
-            </div>
-          </div>
-        </div>
-        <div class="stats-card group">
-          <div class="relative z-10">
-            <div class="flex items-center justify-center mb-4">
-              <div class="w-16 h-16 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-2xl flex items-center justify-center shadow-liquid">
-                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-              </div>
-            </div>
-            <div class="text-center">
-              <p class="text-sm font-medium text-gray-600 mb-2">即将到期</p>
-              <p class="text-3xl font-bold bg-gradient-to-r from-yellow-500 to-orange-500 bg-clip-text text-transparent">${stats.warning}</p>
-              <p class="text-xs text-gray-500 mt-1">需要关注</p>
-            </div>
-          </div>
-        </div>
-        <div class="stats-card group">
-          <div class="relative z-10">
-            <div class="flex items-center justify-center mb-4">
-              <div class="w-16 h-16 bg-gradient-to-br from-green-400 to-emerald-600 rounded-2xl flex items-center justify-center shadow-liquid">
-                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
-                </svg>
-              </div>
-            </div>
-            <div class="text-center">
-              <p class="text-sm font-medium text-gray-600 mb-2">月度支出</p>
-              <p class="text-3xl font-bold bg-gradient-to-r from-green-500 to-emerald-600 bg-clip-text text-transparent">¥${stats.monthlyTotal.toFixed(0)}</p>
-              <p class="text-xs text-gray-500 mt-1">预估费用</p>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    // 渲染订阅列表
-    function renderSubscriptions(sortedSubscriptions) {
-      const grid = document.getElementById('subscriptions-grid');
-      if (!grid) return;
-      grid.innerHTML = sortedSubscriptions.map(subscription => {
-        const { data, expiryStatus: status } = subscription;
-        return `
-          <div class="subscription-card status-${status.status} group" data-status="${status.status}">
-            <div class="relative">
-              <div class="mb-6">
-                <div class="flex items-start space-x-4">
-                  <div class="w-12 h-12 bg-gradient-to-br from-liquid-primary to-liquid-secondary rounded-xl flex items-center justify-center flex-shrink-0 shadow-liquid">
-                    <span class="text-white font-bold text-lg">
-                      ${data.title.charAt(0).toUpperCase()}
-                    </span>
-                  </div>
-                  <div class="flex-1 min-w-0">
-                    <h3 class="text-lg font-bold text-gray-900 mb-1 truncate">
-                      ${data.title}
-                    </h3>
-                    <p class="text-sm text-gray-600 font-medium">${data.service}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="mb-6">
-                <div class="flex items-start space-x-4">
-                  <div class="status-badge-${status.status} flex items-center space-x-2 px-3 py-2 rounded-xl shadow-lg backdrop-blur-sm">
-                    <div class="w-2 h-2 rounded-full animate-pulse ${
-                      status.status === 'expired' || status.status === 'today' ? 'bg-red-500' :
-                      status.status === 'warning' ? 'bg-yellow-400' :
-                      status.status === 'caution' ? 'bg-orange-400' :
-                      'bg-green-400'
-                    }" style="box-shadow: 0 0 8px ${
-                      status.status === 'expired' || status.status === 'today' ? 'rgba(239, 68, 68, 0.6)' :
-                      status.status === 'warning' ? 'rgba(251, 191, 36, 0.6)' :
-                      status.status === 'caution' ? 'rgba(251, 146, 60, 0.6)' :
-                      'rgba(52, 211, 153, 0.6)'
-                    }"></div>
-                    <span class="text-xs font-semibold tracking-wide">${status.text}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="mb-6">
-                <div class="glass-card p-4">
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="text-sm text-gray-600">订阅费用</span>
-                    <span class="text-lg font-bold gradient-text">
-                      ${formatPrice(data.price, data.currency)}
-                    </span>
-                  </div>
-                  <div class="flex items-center justify-between text-sm">
-                    <span class="text-gray-500">计费周期</span>
-                    <span class="text-gray-700 font-medium">${formatBillingCycle(data.billingCycle)}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="mb-6">
-                <div class="flex items-center space-x-3">
-                  <div class="w-10 h-10 bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center">
-                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                    </svg>
-                  </div>
-                  <div>
-                    <p class="text-sm text-gray-600">下次扣费</p>
-                    <p class="text-sm font-semibold text-gray-900">
-                      ${new Date(data.nextBillingDate).toLocaleDateString('zh-CN')}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              ${(data.category || (data.tags && data.tags.length > 0)) ? `
-                <div class="mb-6 space-y-3">
-                  ${data.category ? `
-                    <div class="flex items-center space-x-2">
-                      <span class="text-xs text-gray-500">分类:</span>
-                      <span class="px-2 py-1 bg-gradient-to-r from-liquid-primary/10 to-liquid-secondary/10 text-liquid-primary text-xs rounded-full font-medium">
-                        ${data.category}
-                      </span>
-                    </div>
-                  ` : ''}
-                </div>
-              ` : ''}
-
-              <div class="flex space-x-3">
-                ${data.website ? `
-                  <a href="${data.website}" target="_blank" rel="noopener noreferrer" class="flex-1 liquid-btn text-center text-sm py-2">
-                    <span>续费地址</span>
-                  </a>
-                ` : '<button class="flex-1 liquid-btn-warning text-center text-sm py-2" disabled>无续费地址</button>'}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // 主渲染函数
-    function renderAll() {
-      if (subscriptions.length === 0) return;
-
-      // 计算到期状态并排序
-      const updatedSubscriptions = subscriptions.map(sub => ({
-        ...sub,
-        expiryStatus: getExpiryStatus(sub.data.nextBillingDate)
-      }));
-      const sortedSubscriptions = updatedSubscriptions.sort((a, b) => new Date(a.data.nextBillingDate).getTime() - new Date(b.data.nextBillingDate).getTime());
-
-      // 计算统计数据
-      const stats = {
-        total: subscriptions.length,
-        expired: sortedSubscriptions.filter(s => s.expiryStatus.status === 'expired').length,
-        warning: sortedSubscriptions.filter(s => ['warning', 'today'].includes(s.expiryStatus.status)).length,
-        normal: sortedSubscriptions.filter(s => s.expiryStatus.status === 'normal' || s.expiryStatus.status === 'caution').length,
-        monthlyTotal: subscriptions.reduce((sum, sub) => {
-          const monthlyPrice = sub.data.billingCycle === 'yearly' ? sub.data.price / 12 :
-                             sub.data.billingCycle === 'half-yearly' ? sub.data.price / 6 :
-                             sub.data.billingCycle === 'quarterly' ? sub.data.price / 3 :
-                             sub.data.billingCycle === 'weekly' ? sub.data.price * 4 :
-                             sub.data.price;
-          return sum + (sub.data.currency === 'CNY' ? monthlyPrice : monthlyPrice * 7.2);
-        }, 0)
-      };
-
-      renderStats(stats);
-      renderSubscriptions(sortedSubscriptions);
-      initAnimations(); // Re-initialize animations after rendering
-    }
-    
-    // 动画和事件绑定函数
-    function initAnimations() {
-      // Add a small delay to ensure elements are in the DOM
-      setTimeout(() => {
-        const filterButtons = document.querySelectorAll('.filter-btn');
-        const subscriptionCards = document.querySelectorAll('.subscription-card');
-        const statsCards = document.querySelectorAll('.stats-card');
-        const buttons = document.querySelectorAll('.liquid-btn, .filter-btn');
-
-        // 筛选功能
-        filterButtons.forEach(button => {
-          button.addEventListener('click', function() {
-            filterButtons.forEach(btn => btn.classList.remove('active'));
-            this.classList.add('active');
-
-            const filter = this.dataset.filter;
-            subscriptionCards.forEach((card, index) => {
-              const htmlCard = card;
-              const status = htmlCard.dataset.status;
-              let shouldShow = false;
-
-              if (filter === 'all' || (filter === 'expired' && status === 'expired') || (filter === 'warning' && (status === 'warning' || status === 'today')) || (filter === 'normal' && (status === 'normal' || status === 'caution'))) {
-                shouldShow = true;
-              }
-
-              if (shouldShow) {
-                htmlCard.style.display = 'block';
-                setTimeout(() => {
-                  htmlCard.style.opacity = '1';
-                  htmlCard.style.transform = 'translateY(0)';
-                }, index * 50);
-              } else {
-                htmlCard.style.opacity = '0';
-                htmlCard.style.transform = 'translateY(20px)';
-                setTimeout(() => {
-                  htmlCard.style.display = 'none';
-                }, 300);
-              }
-            });
-          });
-        });
-
-        // 初始化卡片动画
-        subscriptionCards.forEach((card, index) => {
-          const htmlCard = card;
-          htmlCard.style.opacity = '0';
-          htmlCard.style.transform = 'translateY(20px)';
-          htmlCard.style.transition = 'all 0.3s ease';
-          setTimeout(() => {
-            htmlCard.style.opacity = '1';
-            htmlCard.style.transform = 'translateY(0)';
-          }, index * 100);
-        });
-
-        // 添加鼠标跟踪效果
-        subscriptionCards.forEach(card => {
-          const htmlCard = card;
-          htmlCard.addEventListener('mousemove', function(e) {
-            const rect = this.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            const centerX = rect.width / 2;
-            const centerY = rect.height / 2;
-            const rotateX = (y - centerY) / 20;
-            const rotateY = (centerX - x) / 20;
-            this.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(10px)`;
-          });
-          htmlCard.addEventListener('mouseleave', function() {
-            this.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0px)';
-          });
-        });
-
-        // 添加统计卡片的悬停效果
-        statsCards.forEach((card, index) => {
-          const htmlCard = card;
-          htmlCard.style.opacity = '0';
-          htmlCard.style.transform = 'translateY(30px)';
-          htmlCard.style.transition = 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
-          setTimeout(() => {
-            htmlCard.style.opacity = '1';
-            htmlCard.style.transform = 'translateY(0)';
-          }, index * 150);
-          htmlCard.addEventListener('mouseenter', function() {
-            this.style.transform = 'translateY(-8px) scale(1.02)';
-          });
-          htmlCard.addEventListener('mouseleave', function() {
-            this.style.transform = 'translateY(0) scale(1)';
-          });
-        });
-
-        // 添加按钮点击波纹效果
-        buttons.forEach(button => {
-          const htmlButton = button;
-          htmlButton.style.position = 'relative';
-          htmlButton.style.overflow = 'hidden';
-          htmlButton.addEventListener('click', function(e) {
-            const mouseEvent = e;
-            const ripple = document.createElement('span');
-            const rect = this.getBoundingClientRect();
-            const size = Math.max(rect.width, rect.height);
-            const x = mouseEvent.clientX - rect.left - size / 2;
-            const y = mouseEvent.clientY - rect.top - size / 2;
-            ripple.style.width = ripple.style.height = size + 'px';
-            ripple.style.left = x + 'px';
-            ripple.style.top = y + 'px';
-            ripple.classList.add('ripple');
-            this.appendChild(ripple);
-            setTimeout(() => {
-              ripple.remove();
-            }, 600);
-          });
-        });
-
-        // 添加滚动视差效果
-        window.addEventListener('scroll', () => {
-          const scrolled = window.pageYOffset;
-          const parallaxElements = document.querySelectorAll('.floating-element, .floating-element-delayed');
-          parallaxElements.forEach((element, index) => {
-            const htmlElement = element;
-            const speed = 0.5 + (index * 0.1);
-            const yPos = -(scrolled * speed);
-            htmlElement.style.transform = `translateY(${yPos}px)`;
-          });
-        });
-      }, 100);
-    }
-
-    // 页面加载时执行渲染
-    document.addEventListener('DOMContentLoaded', renderAll);
-    
-    // 每小时重新计算一次，确保实时性
-    setInterval(renderAll, 3600000);
-  </script>
+  </main>
+  <dialog id="menu" aria-labelledby="menu-title">
+    <button class="close" aria-label="关闭"><Icon name="close"/></button>
+    <h2 id="menu-title">Moatkon’s Sub</h2>
+    {[[community, 'X2Post 创造者社区'], [blog, '个人博客'], [github, 'GitHub 源码'], [resume, '查看简历']].map(([url,label])=>
+      <a class="subtotal" href={url} {...external}>{label}<Icon name="external" size={16}/></a>)}
+  </dialog>
+  <dialog id="spend" aria-labelledby="spend-title">
+    <button class="close" aria-label="关闭"><Icon name="close"/></button>
+    <h2 id="spend-title">月均支出</h2>
+    <strong>{money(sum())}</strong>
+    {groups.map(g=><div class="subtotal">{g}<b>{money(sum(g))}</b></div>)}
+    <p>按账本中全部 {records.length} 项估算，含到期日已过的记录。年付、半年付和季付分别按 12、6 和 3 个月分摊，周付按每年 52 周计算。美元按固定汇率 1 美元 ≈ {usdRate} 元折算。</p>
+    {records.some(r=>r.cost===null) && <p>其他币种未计入合计。</p>}
+  </dialog>
+  <dialog id="about" aria-labelledby="about-title">
+    <button class="close" aria-label="关闭"><Icon name="close"/></button>
+    <h2 id="about-title">你好，我是 Moatkon</h2>
+    <p>每个月有多少固定开销？下一笔该续什么？我想把这些问题放到一页里看清楚，找了很久没找到合适的工具，就自己做了这本账。</p>
+    <p>我用 Astro 构建网站，用 Markdown 记录每一笔订阅。你可以在 GitHub 上看源码，或者来 X2Post 聊聊你在做的项目。</p>
+    {[[resume,'查看简历'],['https://moatkon.com','我的技术笔记'],[github,'账本源码'],[community,'X2Post 创造者社区'],['https://links.moatkon.com','联系我']].map(([url,label])=>
+      <a class="subtotal" href={url} {...external}>{label}<Icon name="external" size={16}/></a>)}
+  </dialog>
+  <dialog id="share" aria-labelledby="share-title">
+    <button class="close" aria-label="关闭"><Icon name="close"/></button>
+    <h2 id="share-title">分享订阅账本</h2>
+    <p>分享公开账本，包含全部订阅的金额和到期日期。</p>
+    <input aria-label="账本链接" value={Astro.site!.href} readonly/>
+    <div class="actions"><button class="btn primary" id="copy">复制链接</button><button id="native" class="btn" hidden>更多分享方式</button></div>
+    <span role="status"></span>
+  </dialog>
+  <script src="../lib/controls.ts"></script>
 </Layout>

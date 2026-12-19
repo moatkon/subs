@@ -1,122 +1,29 @@
 ---
 import '../styles/global.css';
-
-export interface Props {
-  title: string;
-}
-
-const { title } = Astro.props;
+const title = "我的订阅账本 · Moatkon's Sub";
+const description = 'Moatkon 和边牧闹闹的公开订阅账本。查看数字服务、域名和生活开支的价格、计费周期、月均花费与续费日期，了解账本背后的开源项目和创造者社区。';
+const url = Astro.site!.href;
 ---
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="description" content="让您的数字生活井井有条" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/png" href="/moatkon-icon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content="Moatkon" />
+    <link rel="canonical" href={url} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={new URL('/share.png',url).href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="我的订阅账本和湖边的边牧闹闹" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body class="min-h-screen liquid-bg">
-    <!-- 背景装饰元素 -->
-    <div class="fixed inset-0 overflow-hidden pointer-events-none">
-      <div class="absolute -top-40 -right-40 w-80 h-80 bg-gradient-to-br from-liquid-primary/20 to-liquid-secondary/20 rounded-full blur-3xl animate-blob"></div>
-      <div class="absolute -bottom-40 -left-40 w-80 h-80 bg-gradient-to-br from-liquid-accent/20 to-liquid-pink/20 rounded-full blur-3xl animate-blob animation-delay-2000"></div>
-      <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-gradient-to-br from-liquid-blue/10 to-liquid-cyan/10 rounded-full blur-3xl animate-blob animation-delay-4000"></div>
-    </div>
-
-    <!-- 导航栏 -->
-    <header class="fixed top-0 left-0 right-0 z-50 nav-glass">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center py-4">
-          <div class="flex items-center space-x-3">
-            <div class="w-10 h-10 bg-gradient-to-br from-liquid-primary to-liquid-secondary rounded-xl flex items-center justify-center">
-              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-              </svg>
-            </div>
-            <div>
-              <h1 class="text-xl font-bold gradient-text"><a href="/">Moatkon's Sub</a></h1>
-              <!-- <p class="text-xs text-gray-600">订阅管理平台</p> -->
-            </div>
-          </div>
-          <!-- <div class="flex items-center space-x-6">
-            <nav class="hidden md:flex items-center space-x-6">
-              <a href="#" class="text-gray-700 hover:text-liquid-primary transition-colors duration-200 font-medium">首页</a>
-              <a href="#" class="text-gray-700 hover:text-liquid-primary transition-colors duration-200 font-medium">统计</a>
-              <a href="#" class="text-gray-700 hover:text-liquid-primary transition-colors duration-200 font-medium">设置</a>
-            </nav>
-            <button class="liquid-btn text-sm">
-              <span>添加订阅</span>
-            </button>
-          </div> -->
-        </div>
-      </div>
-    </header>
-
-    <!-- 主要内容区域 -->
-    <main class="pt-24 pb-16">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <!-- X2Post 创造者社区宣发横幅 -->
-        <div class="glass-container mb-8 flex flex-col items-center justify-between gap-3 px-5 py-4 sm:flex-row">
-          <div class="flex items-center gap-3">
-            <img
-              src="/x2post.svg"
-              alt="X2Post"
-              class="h-10 w-10 rounded-xl"
-              width="40"
-              height="40"
-            />
-            <div>
-              <p class="gradient-text text-lg font-bold">X2Post 创造者社区</p>
-              <p class="text-sm text-gray-600">认真分享 · 友善讨论</p>
-            </div>
-          </div>
-          <a
-            href="https://x2post.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 px-5 py-2.5 font-semibold text-white shadow-lg transition-all duration-300 hover:from-indigo-600 hover:to-purple-700 hover:shadow-xl"
-          >
-            去社区看看
-          </a>
-        </div>
-
-        <!-- 页面标题区域 -->
-        <!-- <div class="text-center mb-16">
-          <h2 class="text-4xl md:text-5xl font-bold gradient-text mb-4 floating-element">
-            管理您的数字订阅
-          </h2>
-          <p class="text-xl text-gray-600 max-w-2xl mx-auto floating-element-delayed">
-            优雅地追踪和管理您的所有订阅服务，让数字生活更加井井有条
-          </p>
-        </div> -->
-
-        <slot />
-      </div>
-    </main>
-
-    <!-- 页脚 -->
-    <footer class="relative">
-      <div class="glass-container text-center py-6">
-        <p class="text-gray-600 text-sm">
-              © 2025 Moatkon's Sub. 找了很久没有找到，就自己做了一个
-            </p>
-            <a
-                href="https://github.com/moatkon/subs"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center space-x-2 text-liquid-primary hover:text-liquid-secondary transition-colors duration-200"
-              >
-                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-                </svg>
-                <span>GitHub</span>
-              </a>
-      </div>
-    </footer>
-  </body>
+  <body><slot /></body>
 </html>

@@ -1,0 +1,85 @@
+<div class="scene">
+  <img src="/meadow.png" alt="" fetchpriority="high" width="500" height="172" />
+  <button id="pet" data-pose="smile" type="button" aria-label="摸摸边牧闹闹，切换姿势" title="摸摸闹闹">
+    <span class="puppy"></span>
+    <svg class="heart" viewBox="0 0 12 11" aria-hidden="true" shape-rendering="crispEdges">
+      <path fill="#fff" d="M0 1h1V0h4v1h2V0h4v1h1v5h-1v1h-1v1H9v1H8v1H7v1H5v-1H4V9H3V8H2V7H1V6H0Z"/>
+      <path fill="#ff4963" d="M1 2h1V1h3v1h2V1h3v1h1v3h-1v1H9v1H8v1H7v1H5V8H4V7H3V6H2V5H1Z"/>
+      <path fill="#ffc3ca" d="M2 2h2v1H2z"/>
+    </svg>
+    <span class="speech" role="status">汪！我是闹闹</span>
+  </button>
+</div>
+<script>
+  const pet = document.querySelector('#pet')!;
+  const bubble = pet.querySelector('.speech')!;
+  const poses = [
+    ['sit', '一起去遛弯吧！'],
+    ['tilt', '零食也能订阅吗？'],
+    ['sleep', '呼噜噜…'],
+    ['smile', '击掌成功！'],
+  ];
+  let next = 0;
+  let timer: number;
+  function rest() {
+    clearTimeout(timer);
+    pet.setAttribute('data-pose', 'smile');
+    bubble.textContent = '汪！我是闹闹';
+    next = 0;
+  }
+  pet.addEventListener('click', () => {
+    clearTimeout(timer);
+    const [pose, message] = poses[next];
+    pet.setAttribute('data-pose', pose);
+    bubble.textContent = message;
+    next = (next + 1) % poses.length;
+    timer = window.setTimeout(rest, 6500);
+  });
+  pet.addEventListener('blur', rest);
+</script>
+<style>
+  .scene {
+    position: absolute; inset: 0 0 0 auto; width: max(72%, 900px);
+  }
+  .scene > img {
+    width: 100%; height: 100%; image-rendering: pixelated;
+    mask-image: linear-gradient(to right, transparent, #0001 10%, #000 49%);
+  }
+  #pet {
+    position:absolute; left:58%; bottom:20%; height:58%; aspect-ratio:1;
+    transform:translateX(-50%); isolation:isolate;
+  }
+  #pet::before { content:''; position:absolute; width:71%; height:7%; left:15%; bottom:0; background:#19472166; border-radius:50%; }
+  /* The four poses share one sprite. Align their paws on the same patch of grass. */
+  .puppy {
+    position:absolute; inset:0;
+    background:url(/naonao.webp) 0 100% / 200% 200% no-repeat;
+    transition:transform .18s;
+    transform-origin:bottom;
+  }
+  [data-pose="sit"] .puppy { background-position:10% 0; animation:bounce .4s ease-in-out }
+  [data-pose="tilt"] .puppy { background-position:97% 0 }
+  [data-pose="sleep"] .puppy { background-position:97% 100% }
+  #pet[data-pose="sleep"]::before { width:95%; left:4% }
+  [data-pose="sleep"] .heart { top:42%; left:10% }
+  [data-pose="sleep"] .speech { top:33%; left:73% }
+  #pet[data-pose="smile"]:is(:hover,:focus-visible) .puppy { transform:rotate(-3deg) }
+  @keyframes bounce { 50% { transform:translateY(-10px) } }
+  .heart { position:absolute; width:12%; top:0; left:3%;  }
+  .speech { position:absolute; top:4%; left:85%; width:max-content; font-weight:600; font-size:14px; padding:8px 14px; background:white; border-radius:15px 15px 15px 3px; box-shadow:0 3px 8px #26548521; }
+  .speech::before { content:''; position:absolute; left:-7px; bottom:0; border-bottom:10px solid white; border-left:10px solid transparent }
+  #pet:not([data-pose="sleep"]):is(:hover,:focus-visible) .heart { animation:love .78s 2 alternate; }
+  @keyframes love { to { transform:translateY(-8px) scale(1.4) } }
+  @media(max-width:1100px) {
+    .scene { width:80%; }
+    .scene > img { mask-image:linear-gradient(to right,transparent 12%, #0001 25%, black 56%) }
+    #pet { height:51%; left:61% }
+    .speech { font-size:12px; padding:7px 9px; left:83%; top:-11% }
+  }
+  @media(max-width:760px) {
+    .scene { width:100%; height:224px; top:auto }
+    .scene > img { mask-image:linear-gradient(transparent,black 33%); width:max(100%,550px); max-width:none; position:absolute; right:0 }
+    #pet { left:auto; right:clamp(105px,calc(42% - 42px),210px); transform:none; bottom:23%; height:57% }
+    .speech { left:80%;top:-10% }
+  }
+</style>
