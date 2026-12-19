@@ -1,121 +1,46 @@
-# 订阅管理系统
+# Moatkon’s Sub
 
-一个使用 Astro + Tailwind CSS 构建的静态订阅服务管理界面，帮助您管理和跟踪各种订阅服务的到期时间。
+[我的订阅账本](https://subs.moatkon.com/) 是一个用 Astro、TypeScript 和 Markdown 搭建的静态站点。首页直接输出订阅清单，浏览器负责更新到期状态、搜索、排序和切换视图。
 
-## 功能特点
+## 本地运行
 
-- 📅 **到期提醒**: 自动计算并显示订阅服务的到期状态
-- 🎯 **智能分类**: 按状态筛选（已过期、即将到期、正常）
-- 📊 **统计概览**: 显示总订阅数、过期数量和月度支出
-- 📱 **响应式设计**: 支持桌面和移动设备
-- 🏷️ **标签系统**: 支持为订阅服务添加标签
-- 💰 **多币种支持**: 支持人民币、美元、欧元等
-- 📝 **Markdown 管理**: 使用 Markdown 文件管理订阅数据
-
-## 项目结构
-
-```
-src/
-├── content/
-│   ├── config.ts          # 内容集合配置
-│   └── subscriptions/     # 订阅服务 Markdown 文件
-├── layouts/
-│   └── Layout.astro       # 页面布局
-├── pages/
-│   └── index.astro        # 主页面
-└── components/            # 组件目录（可扩展）
-```
-
-## 安装和运行
-
-1. 安装依赖：
-```bash
+```sh
 npm install
-```
-
-2. 启动开发服务器：
-```bash
 npm run dev
 ```
 
-3. 构建生产版本：
-```bash
-npm run build
-```
+运行 `npm run build` 生成 `dist/`，再用 `npm run preview` 检查生产构建。站点域名和根路径由 `astro.config.mjs` 指定，规范链接和分享链接都读取同一配置。
 
-4. 预览生产版本：
-```bash
-npm run preview
-```
+## 维护订阅
 
-## 添加新的订阅服务
+在 `src/content/subscriptions/` 下为每个订阅保存一个 Markdown 文件。例如：
 
-在 `src/content/subscriptions/` 目录下创建新的 Markdown 文件，例如 `example.md`：
-
-```markdown
+```yaml
 ---
-title: 服务名称
-service: 提供商
-price: 价格数字
-currency: CNY  # CNY, USD, EUR
-billingCycle: monthly  # monthly, yearly, quarterly, weekly
-nextBillingDate: 2025-12-31  # YYYY-MM-DD 格式
-category: 分类名称
-description: 服务描述
+title: 示例服务
+service: 服务提供商
+price: 120
+currency: CNY
+billingCycle: yearly
+nextBillingDate: 2027-12-31
+category: 工具
 website: https://example.com
 isActive: true
-tags: ["标签1", "标签2"]
-notes: 备注信息
 ---
-
-# 详细描述
-
-在这里可以添加关于订阅服务的详细信息。
 ```
 
-## 订阅状态说明
+- 到期日使用 `YYYY-MM-DD`。续费后手动更新日期并重新构建。日期过后记录仍显示，停用时将 `isActive` 设为 `false`。
+- `website` 为可选的公开续费地址。页面及公开仓库均可能被索引，请勿写入私人凭据、令牌或私密账单。
+- `category` 为「域名」时归入域名，「租赁」或「房贷」归入生活开支，其余归入数字服务。修改分组、汇率及周期换算请看 `src/lib/ledger.ts`。
+- `billingCycle` 支持 `weekly`、`monthly`、`quarterly`、`half-yearly`、`yearly`。金额为每个周期的价格，周付按每年 52 周折算。
+- 月均支出包含所有启用记录，包括日期已过的项目。人民币直接计入，美元按 7.2 元估算，其他币种保留原价并排除在合计之外。
+- 到期状态按上海自然日计算，包含今天及未来 7 天。关闭 JavaScript 时显示构建日的状态，订阅和续费链接仍可阅读。
 
-- 🔴 **已过期**: 超过到期日期
-- 🟡 **即将到期**: 3天内到期
-- 🟠 **需要关注**: 7天内到期
-- 🟢 **正常**: 7天以上到期
+## 页面和素材
 
-## 技术栈
-
-- [Astro](https://astro.build/) - 静态站点生成器
-- [Tailwind CSS](https://tailwindcss.com/) - CSS 框架
-- [TypeScript](https://www.typescriptlang.org/) - 类型安全
-- Markdown - 内容管理
-
-## 自定义配置
-
-### 修改货币汇率
-
-在 `src/pages/index.astro` 中找到月度支出计算部分，可以修改汇率：
-
-```javascript
-// 当前美元汇率设置为 7.2
-sub.data.currency === 'CNY' ? monthlyPrice : monthlyPrice * 7.2
-```
-
-### 修改到期提醒阈值
-
-在 `getExpiryStatus` 函数中可以调整提醒时间：
-
-```javascript
-// 修改这些数值来调整提醒阈值
-else if (diffDays <= 3) {  // 3天内显示警告
-else if (diffDays <= 7) {  // 7天内显示注意
-```
-
-## 部署
-
-这是一个纯静态网站，可以部署到任何静态托管服务：
-
-- [Vercel](https://vercel.com/)
-- [Netlify](https://netlify.com/)
-- [GitHub Pages](https://pages.github.com/)
-- [Cloudflare Pages](https://pages.cloudflare.com/)
+- `src/pages/index.astro` 负责账本、个人介绍及外链，`src/lib/controls.ts` 处理筛选、排序、分享和弹窗。只有视图偏好保存在浏览器本地。
+- `src/components/Naonao.astro` 使用 `public/naonao.webp` 和 `public/meadow.png`。点击闹闹会依次切换坐姿、歪头、睡觉和正面笑脸。四个姿势共用一张透明图。
+- 分享预览图是独立的 `public/share.png`，不含金额。更换品牌或域名时需同步更新。
 
 ## 许可证
 
